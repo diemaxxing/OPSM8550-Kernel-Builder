@@ -22,8 +22,15 @@ usb_modules=(
   drivers/net/wireless/ath/ath9k/ath9k_htc.ko
   drivers/net/wireless/realtek/rtl8xxxu/rtl8xxxu.ko
 )
+module_targets=(net/wireless/cfg80211.ko net/mac80211/mac80211.ko "${usb_modules[@]}")
+if grep -Fxq 'CONFIG_LTO_CLANG=y' out/.config; then
+  # This kernel's single-module target only requests .o and .mod, while
+  # modpost reads the native .lto.o files. Request those in the same build
+  # so Kbuild finishes them before resolving cross-module symbols.
+  module_targets+=("${module_targets[@]/%.ko/.lto.o}")
+fi
 test -s out/vmlinux.symvers
-make -j"$(nproc)" "${make_args[@]}" net/wireless/cfg80211.ko net/mac80211/mac80211.ko "${usb_modules[@]}"
+make -j"$(nproc)" "${make_args[@]}" "${module_targets[@]}"
 make "${make_args[@]}" scripts
 test -x out/scripts/sign-file
 test -s out/certs/signing_key.pem
