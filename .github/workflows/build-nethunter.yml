@@ -1,0 +1,218 @@
+name: Build NetHunter Kernel (Nord CE4)
+run-name: Nord CE4 | crDroid 17.0 | ${{ inputs.root_solution || 'No root changes' }} | ${{ inputs.build_mode || 'Patch/config validation only' }}
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/build.yml
+      - .github/workflows/build-nethunter.yml
+      - scripts/*.sh
+      - scripts/lib/**
+      - scripts/patches/**
+      - scripts/nethunter/**
+  workflow_dispatch:
+    inputs:
+      build_mode:
+        description: Validate the configuration or build a flashable artifact
+        type: choice
+        default: Full build (artifact only)
+        options:
+          - Patch/config validation only
+          - Full build (artifact only)
+      root_solution:
+        description: Root integration (same presets as Build OnePlus Kernel)
+        type: choice
+        default: No root changes
+        options:
+          - Build all 3 featured SUSFS variants (batch)
+          - Build all 3 ZeroMount variants (batch)
+          - No root changes
+          - Official KernelSU
+          - KernelSU-Next
+          - KernelSU-Next + SUSFS
+          - KernelSU-Next + SUSFS + NoMount (experimental)
+          - KernelSU-Next + SUSFS + ZeroMount (experimental)
+          - KowSU
+          - FinaSU (experimental)
+          - FinaSU + SUSFS (experimental)
+          - FinaSU + NoMount (experimental)
+          - FinaSU + SUSFS + NoMount (experimental)
+          - SukiSU Ultra + KPM (experimental)
+          - SukiSU Ultra + SUSFS + KPM (experimental)
+          - SukiSU Ultra + SUSFS + ZeroMount + KPM (experimental)
+          - SukiSU Ultra + SUSFS + NoMount + KPM (experimental)
+          - BakaSU
+          - BakaSU + SUSFS
+          - BakaSU + SUSFS + ZeroMount (experimental)
+          - BakaSU + SUSFS + NoMount (experimental)
+      usb_wifi:
+        description: Build experimental ath9k_htc and rtl8xxxu USB Wi-Fi modules
+        type: boolean
+        default: false
+      community_usb_driver:
+        description: Experimental community driver to include with the USB Wi-Fi modules
+        type: choice
+        default: None
+        options:
+          - None
+          - rtw88 (RTL8812BU / RTL8822BU)
+          - 8188eu (TL-WN722N v2/v3)
+          - Both community drivers
+
+permissions:
+  contents: read
+
+env:
+  NETHUNTER_BUILD_MODE: ${{ inputs.build_mode || 'Patch/config validation only' }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - name: Checkout pipeline
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Lock crDroid sources and select root variants
+        id: plan
+        env:
+          INPUT_ROOT_SOLUTION: ${{ inputs.root_solution || 'No root changes' }}
+          INPUT_BUILD_MODE: ${{ env.NETHUNTER_BUILD_MODE }}
+        run: bash scripts/nethunter/plan.sh
+
+  build:
+    name: Build ${{ matrix.root_solution }}
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrix).include }}
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      NETHUNTER_USB_WIFI: ${{ (github.event_name == 'push' || inputs.usb_wifi || (inputs.community_usb_driver && inputs.community_usb_driver != 'None')) && '1' || '0' }}
+      NETHUNTER_COMMUNITY_USB_DRIVER: ${{ inputs.community_usb_driver || 'None' }}
+    steps:
+      - name: Checkout pipeline
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Resolve Nord CE4 crDroid sources
+        id: resolve
+        env:
+          INPUT_BUILD_PROFILE: SM7550 | OnePlus Nord CE4 | crDroid (recommended for crDroid)
+          INPUT_BRANCH_MODE: manual
+          INPUT_KERNEL_BRANCH: "17.0"
+          INPUT_CLANG_CHOICE: Recommended (auto-select based on branch)
+          INPUT_ROOT_SOLUTION: ${{ matrix.root_solution }}
+          INPUT_BUILD_MODE: ${{ env.NETHUNTER_BUILD_MODE }}
+          SOURCE_LOCK: ${{ toJSON(matrix.lock) }}
+        run: |
+          export RESOLVED_SOURCE_FILE="$RUNNER_TEMP/sources.env"
+          jq -er 'to_entries[] | "\(.key)=\(.value)"' <<< "$SOURCE_LOCK" > "$RESOLVED_SOURCE_FILE"
+          bash scripts/resolve-profile.sh
+
+      - name: Set build metadata
+        env:
+          BUILD_INPUT_HASH: ${{ hashFiles('scripts/*.sh', 'scripts/lib/*.sh', 'scripts/patches/*.patch', 'scripts/nethunter/**') }}-${{ env.NETHUNTER_USB_WIFI }}
+        run: bash scripts/set-build-metadata.sh
+
+      - name: Restore AOSP Clang cache
+        if: env.NETHUNTER_BUILD_MODE != 'Patch/config validation only'
+        id: clang-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: toolchains/${{ steps.resolve.outputs.clang_version }}
+          key: ${{ runner.os }}-aosp-clang-v2-${{ steps.resolve.outputs.clang_version }}-${{ hashFiles('scripts/download-clang.sh') }}
+
+      - name: Restore compiler objects
+        id: ccache-restore
+        if: env.NETHUNTER_BUILD_MODE != 'Patch/config validation only'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ccache
+          key: ${{ env.CCACHE_KEY }}-nethunter-${{ env.NETHUNTER_USB_WIFI }}
+
+      - name: Clone kernel and modules
+        run: bash scripts/clone-sources.sh
+
+      - name: Download AOSP Clang
+        if: env.NETHUNTER_BUILD_MODE != 'Patch/config validation only' && steps.clang-cache.outputs.cache-hit != 'true'
+        run: bash scripts/download-clang.sh
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            bc bison build-essential ccache clang cpio curl dwarves flex \
+            gcc-aarch64-linux-gnu git jq libdw-dev libelf-dev libssl-dev lld \
+            llvm lz4 python3 rsync zip kmod
+
+      - name: Apply the device configuration and compatibility patch
+        run: bash scripts/nethunter/configure.sh
+
+      - name: Build kernel and root integrations
+        run: bash scripts/compile-kernel.sh
+
+      - name: Verify NetHunter kernel configuration
+        run: bash scripts/nethunter/verify-config.sh
+
+      - name: Make device-checked AnyKernel3 package
+        id: package
+        if: env.NETHUNTER_BUILD_MODE != 'Patch/config validation only'
+        run: |
+          bash scripts/make-anykernel-zip.sh
+          cp scripts/nethunter/benz-monitor.sh release-assets/
+          cd release-assets
+          sha256sum benz-monitor.sh >> SHA256SUMS
+
+      - name: Build matching USB Wi-Fi modules
+        if: env.NETHUNTER_USB_WIFI == '1' && env.NETHUNTER_BUILD_MODE != 'Patch/config validation only'
+        shell: bash
+        run: bash scripts/nethunter/build-usb-wifi.sh 2>&1 | tee sm7550/nethunter-usb-wifi.log
+
+      - name: Upload flashable package
+        if: always() && steps.package.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: benz-nethunter-${{ matrix.ksu_type }}-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 1
+          path: release-assets/
+
+      - name: Save compiler objects
+        if: success() && env.NETHUNTER_BUILD_MODE != 'Patch/config validation only' && steps.ccache-restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ccache
+          key: ${{ env.CCACHE_KEY }}-nethunter-${{ env.NETHUNTER_USB_WIFI }}
+
+      - name: Publish build diagnostics
+        if: always() && steps.resolve.outcome == 'success'
+        run: bash scripts/publish-diagnostics.sh
+
+      - name: Upload build diagnostics
+        if: always() && steps.resolve.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: benz-nethunter-diagnostics-${{ matrix.ksu_type }}-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: warn
+          include-hidden-files: true
+          path: |
+            sm7550/build.log
+            sm7550/build-resources.log
+            sm7550/integration-smoke.log
+            sm7550/nethunter-config.txt
+            sm7550/nethunter-usb-wifi.log
+            sm7550/*-proof.txt
+            sm7550/out/.config
+            sm7550/out/Module.symvers
+            sm7550/out/vmlinux.symvers
