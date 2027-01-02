@@ -17,6 +17,7 @@ fi
 snapshot_week="$(date -u +%G-W%V)"
 CCACHE_INPUTS="$(printf '%s\n' "${KERNEL_COMMIT:-}" "${MODULES_COMMIT:-}" "${KSU_COMMIT:-}" \
   "${SUSFS_COMMIT:-}" "${NOMOUNT_COMMIT:-}" "${ZEROMOUNT_COMMIT:-}" "${HYBRID_MOUNT_COMMIT:-}" \
+  "${ENABLE_DROIDSPACES:-false}" "${ENABLE_NTSYNC:-false}" "${ENABLE_USB_ARSENAL:-false}" \
   "${KERNEL_MAKE_FLAGS:-}" "${BUILD_INPUT_HASH:-}" | sha256sum)"
 CCACHE_INPUTS="${CCACHE_INPUTS%% *}"
 {

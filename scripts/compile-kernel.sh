@@ -126,6 +126,8 @@ configure_finasu_manager
 ccache --zero-stats || true
 CONFIG_STARTED_AT="$(date +%s)"
 BUILD_PHASE="source integration"
+. "$SCRIPT_DIR/lib/extra-features.sh"
+extra_features_prepare
 
 EXTRACT_CERT_SOURCE="$(detect_extract_cert_source)" || {
   echo '::error::Kernel certificate host-tool source was not found.'
@@ -196,7 +198,9 @@ make "${MAKE_ARGS[@]}" gki_defconfig "${ACTIVE_CONFIG_ARRAY[@]}"
 apply_variant_configs out/.config
 apply_rom_gki_module_compat_config out/.config
 python3 "$SCRIPT_DIR/kernel_tuning.py" apply out/.config
+extra_features_config apply out/.config
 make "${MAKE_ARGS[@]}" olddefconfig
+extra_features_config verify out/.config
 python3 "$SCRIPT_DIR/kernel_tuning.py" verify out/.config
 
 require_config_enabled  out/.config CONFIG_MODULES

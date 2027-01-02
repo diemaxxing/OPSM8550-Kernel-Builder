@@ -5,6 +5,18 @@ run-name: >-
 on:
   workflow_dispatch:
     inputs:
+      droidspaces:
+        description: Enable droidspaces
+        type: boolean
+        default: false
+      ntsync:
+        description: Enable ntsync
+        type: boolean
+        default: false
+      usb_arsenal:
+        description: Enable usb arsenal
+        type: boolean
+        default: false
       build_profile:
         description: Device and upstream source preset
         required: true
@@ -253,6 +265,9 @@ jobs:
       actions: read
       contents: write
     with:
+      droidspaces: ${{ inputs.droidspaces }}
+      ntsync: ${{ inputs.ntsync }}
+      usb_arsenal: ${{ inputs.usb_arsenal }}
       build_profile: ${{ inputs.build_profile }}
       kernel_branch: ${{ inputs.kernel_branch }}
       clang_choice: ${{ inputs.clang_choice }}

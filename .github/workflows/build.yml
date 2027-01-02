@@ -5,6 +5,18 @@ run-name: >-
 on:
   workflow_call:
     inputs:
+      droidspaces:
+        description: Enable droidspaces
+        type: boolean
+        default: false
+      ntsync:
+        description: Enable ntsync
+        type: boolean
+        default: false
+      usb_arsenal:
+        description: Enable usb arsenal
+        type: boolean
+        default: false
       build_profile:
         required: true
         type: string
@@ -70,6 +82,18 @@ on:
         default: Preset
   workflow_dispatch:
     inputs:
+      droidspaces:
+        description: Enable droidspaces
+        type: boolean
+        default: false
+      ntsync:
+        description: Enable ntsync
+        type: boolean
+        default: false
+      usb_arsenal:
+        description: Enable usb arsenal
+        type: boolean
+        default: false
       build_profile:
         description: Device and upstream source preset
         required: true
@@ -315,7 +339,10 @@ jobs:
       - name: Set build metadata
         id: metadata
         env:
-          BUILD_INPUT_HASH: ${{ hashFiles('scripts/config/pins.json', 'scripts/config/profiles.json', 'scripts/config/performance.json', 'scripts/kernel_tuning.py', 'scripts/resolve-profile.sh', 'scripts/compile-kernel.sh', 'scripts/lib/pins.sh', 'scripts/lib/profile-data.sh', 'scripts/lib/root-source.sh', 'scripts/lib/finasu-release.sh', 'scripts/lib/finasu-manager.sh', 'scripts/lib/finasu-integration.sh', 'scripts/lib/kernel-helpers.sh', 'scripts/lib/ksu-setup.sh', 'scripts/lib/ksu-uapi.sh', 'scripts/lib/susfs-apply.sh', 'scripts/lib/nomount-setup.sh', 'scripts/lib/hybrid-mount-setup.sh', 'scripts/lib/zeromount-setup.sh', 'scripts/patches/*.patch', 'scripts/download-clang.sh') }}
+          ENABLE_DROIDSPACES: ${{ inputs.droidspaces }}
+          ENABLE_NTSYNC: ${{ inputs.ntsync }}
+          ENABLE_USB_ARSENAL: ${{ inputs.usb_arsenal }}
+          BUILD_INPUT_HASH: ${{ hashFiles('scripts/config/pins.json', 'scripts/config/profiles.json', 'scripts/config/performance.json', 'scripts/kernel_tuning.py', 'scripts/resolve-profile.sh', 'scripts/compile-kernel.sh', 'scripts/lib/pins.sh', 'scripts/lib/profile-data.sh', 'scripts/lib/root-source.sh', 'scripts/lib/finasu-release.sh', 'scripts/lib/finasu-manager.sh', 'scripts/lib/finasu-integration.sh', 'scripts/lib/kernel-helpers.sh', 'scripts/lib/extra-features.sh', 'scripts/patches/features/**', 'scripts/lib/ksu-setup.sh', 'scripts/lib/ksu-uapi.sh', 'scripts/lib/susfs-apply.sh', 'scripts/lib/nomount-setup.sh', 'scripts/lib/hybrid-mount-setup.sh', 'scripts/lib/zeromount-setup.sh', 'scripts/patches/*.patch', 'scripts/download-clang.sh') }}
         run: bash scripts/set-build-metadata.sh
 
       - name: Set Clang cache prefix
@@ -402,6 +429,9 @@ jobs:
       - name: Apply integrations and build
         id: compile
         env:
+          ENABLE_DROIDSPACES: ${{ inputs.droidspaces }}
+          ENABLE_NTSYNC: ${{ inputs.ntsync }}
+          ENABLE_USB_ARSENAL: ${{ inputs.usb_arsenal }}
           CCACHE_COMPRESSLEVEL: ${{ vars.KERNEL_CCACHE_LEVEL || '6' }}
           CCACHE_MAXSIZE: ${{ vars.KERNEL_CCACHE_SIZE || '2G' }}
           CACHE_RESTORE_KIND: ${{ steps.ccache-restore.outputs.cache-hit == 'true' && 'exact' || steps.ccache-restore.outputs.cache-matched-key != '' && 'fallback' || 'cold' }}
