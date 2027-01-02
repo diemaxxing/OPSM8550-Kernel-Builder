@@ -125,13 +125,17 @@ on:
           - KowSU
           - Batch (SukiSU + BakaSU + KernelSU-Next)
       root_addons:
-        description: Optional SUSFS / mount add-on for compatible root engines (keep None for No root / Official / KowSU)
+        description: Optional root add-ons (Hybrid Mount experimental; explicit KPM requires SukiSU)
         required: true
         type: choice
         default: None
         options:
           - None
           - SUSFS
+          - Hybrid Mount VFS
+          - SUSFS + Hybrid Mount VFS
+          - KPM + Hybrid Mount VFS
+          - SUSFS + KPM + Hybrid Mount VFS
           - SUSFS + NoMount (experimental)
           - SUSFS + ZeroMount (experimental)
           - NoMount only (FinaSU experimental)
@@ -295,6 +299,7 @@ jobs:
           INPUT_BRANCH_MODE: manual
           INPUT_KERNEL_BRANCH: ${{ matrix.lock.KERNEL_BRANCH }}
           PLANNED_ROOT_COMMIT: ${{ matrix.ksu_commit }}
+          PLANNED_HYBRID_MOUNT_COMMIT: ${{ matrix.hybrid_mount_commit }}
           PLANNED_NOMOUNT_COMMIT: ${{ matrix.nomount_commit }}
           SOURCE_LOCK: ${{ toJSON(matrix.lock) }}
           INPUT_ANDROID_BATCH_BUILD: ${{ matrix.kernel_branch != 'selected' && '1' || '0' }}
@@ -310,7 +315,7 @@ jobs:
       - name: Set build metadata
         id: metadata
         env:
-          BUILD_INPUT_HASH: ${{ hashFiles('scripts/config/pins.json', 'scripts/config/profiles.json', 'scripts/config/performance.json', 'scripts/kernel_tuning.py', 'scripts/resolve-profile.sh', 'scripts/compile-kernel.sh', 'scripts/lib/pins.sh', 'scripts/lib/profile-data.sh', 'scripts/lib/root-source.sh', 'scripts/lib/finasu-release.sh', 'scripts/lib/finasu-manager.sh', 'scripts/lib/finasu-integration.sh', 'scripts/lib/kernel-helpers.sh', 'scripts/lib/ksu-setup.sh', 'scripts/lib/ksu-uapi.sh', 'scripts/lib/susfs-apply.sh', 'scripts/lib/nomount-setup.sh', 'scripts/lib/zeromount-setup.sh', 'scripts/patches/*.patch', 'scripts/download-clang.sh') }}
+          BUILD_INPUT_HASH: ${{ hashFiles('scripts/config/pins.json', 'scripts/config/profiles.json', 'scripts/config/performance.json', 'scripts/kernel_tuning.py', 'scripts/resolve-profile.sh', 'scripts/compile-kernel.sh', 'scripts/lib/pins.sh', 'scripts/lib/profile-data.sh', 'scripts/lib/root-source.sh', 'scripts/lib/finasu-release.sh', 'scripts/lib/finasu-manager.sh', 'scripts/lib/finasu-integration.sh', 'scripts/lib/kernel-helpers.sh', 'scripts/lib/ksu-setup.sh', 'scripts/lib/ksu-uapi.sh', 'scripts/lib/susfs-apply.sh', 'scripts/lib/nomount-setup.sh', 'scripts/lib/hybrid-mount-setup.sh', 'scripts/lib/zeromount-setup.sh', 'scripts/patches/*.patch', 'scripts/download-clang.sh') }}
         run: bash scripts/set-build-metadata.sh
 
       - name: Set Clang cache prefix
@@ -456,6 +461,8 @@ jobs:
             ${{ github.workspace }}/${{ steps.resolve.outputs.soc }}/susfs-hook-proof.txt
             ${{ github.workspace }}/${{ steps.resolve.outputs.soc }}/susfs-proof.txt
             ${{ github.workspace }}/${{ steps.resolve.outputs.soc }}/nomount-source-proof.txt
+            ${{ github.workspace }}/${{ steps.resolve.outputs.soc }}/hybrid-mount-source-proof.txt
+            ${{ github.workspace }}/${{ steps.resolve.outputs.soc }}/hybrid-mount-proof.txt
             ${{ github.workspace }}/${{ steps.resolve.outputs.soc }}/nomount-proof.txt
             ${{ github.workspace }}/${{ steps.resolve.outputs.soc }}/zeromount-source-proof.txt
             ${{ github.workspace }}/${{ steps.resolve.outputs.soc }}/zeromount-proof.txt

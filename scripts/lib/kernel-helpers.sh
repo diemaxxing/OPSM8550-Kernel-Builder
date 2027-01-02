@@ -297,6 +297,10 @@ apply_variant_configs() {
     fi
   fi
 
+  if [[ "$ENABLE_HYBRID_MOUNT" == 1 ]]; then
+    enable_config_values "$config_file" CONFIG_KEYS CONFIG_HYBRIDMOUNT
+  fi
+
   if [[ "$ENABLE_NOMOUNT" == 1 ]]; then
     enable_config_values "$config_file" CONFIG_KEYS CONFIG_NOMOUNT
   fi

@@ -18,6 +18,9 @@ select_smoke_targets() {
       SMOKE_TARGETS+=(fs/open.o fs/read_write.o kernel/sys.o "${KSU_DRIVER_DIR}/input/input.o")
     fi
   fi
+  if [[ "${ENABLE_HYBRID_MOUNT:-0}" == 1 ]]; then
+    SMOKE_TARGETS+=(fs/hybridmount/hybridmount.o)
+  fi
   if [[ "$ENABLE_NOMOUNT" == 1 ]]; then
     SMOKE_TARGETS+=("${NOMOUNT_FS_DIR}/nomount/nomount.o")
   fi

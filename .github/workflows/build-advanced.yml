@@ -90,13 +90,17 @@ on:
           - KowSU
           - Batch (SukiSU + BakaSU + KernelSU-Next)
       root_addons:
-        description: Optional SUSFS / mount add-on for compatible root engines (keep None for No root / Official / KowSU)
+        description: Optional root add-ons (Hybrid Mount experimental; explicit KPM requires SukiSU)
         required: true
         type: choice
         default: None
         options:
           - None
           - SUSFS
+          - Hybrid Mount VFS
+          - SUSFS + Hybrid Mount VFS
+          - KPM + Hybrid Mount VFS
+          - SUSFS + KPM + Hybrid Mount VFS
           - SUSFS + NoMount (experimental)
           - SUSFS + ZeroMount (experimental)
           - NoMount only (FinaSU experimental)

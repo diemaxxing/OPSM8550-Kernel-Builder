@@ -261,6 +261,16 @@
     {"name": "BakaSU", "type": "BakaSU", "flavor": "bakasu", "alias": "ReSukiSU"},
     {"name": "BakaSU + SUSFS", "type": "BakaSU-with-susfs", "flavor": "bakasu", "alias": "ReSukiSU + susfs", "susfs": true},
     {"name": "BakaSU + SUSFS + ZeroMount (experimental)", "type": "BakaSU-with-susfs-zeromount", "flavor": "bakasu", "alias": "ReSukiSU + SUSFS + ZeroMount (experimental)", "susfs": true, "zeromount": true},
-    {"name": "BakaSU + SUSFS + NoMount (experimental)", "type": "BakaSU-with-susfs-nomount", "flavor": "bakasu", "alias": "ReSukiSU + SUSFS + NoMount (experimental)", "susfs": true, "nomount": true}
+    {"name": "BakaSU + SUSFS + NoMount (experimental)", "type": "BakaSU-with-susfs-nomount", "flavor": "bakasu", "alias": "ReSukiSU + SUSFS + NoMount (experimental)", "susfs": true, "nomount": true},
+    {"name": "Official KernelSU + Hybrid Mount VFS (experimental)", "type": "Official-KernelSU-hybridmount", "flavor": "official", "hybridmount": true},
+    {"name": "KernelSU-Next + Hybrid Mount VFS (experimental)", "type": "KernelSU-Next-hybridmount", "flavor": "ksun", "hybridmount": true},
+    {"name": "KernelSU-Next + SUSFS + Hybrid Mount VFS (experimental)", "type": "KernelSU-Next-with-susfs-hybridmount", "flavor": "ksun", "susfs": true, "hybridmount": true},
+    {"name": "KowSU + Hybrid Mount VFS (experimental)", "type": "KowSU-hybridmount", "flavor": "kowsu", "hybridmount": true},
+    {"name": "FinaSU + Hybrid Mount VFS (experimental)", "type": "FinaSU-hybridmount", "flavor": "finasu", "hybridmount": true},
+    {"name": "FinaSU + SUSFS + Hybrid Mount VFS (experimental)", "type": "FinaSU-with-susfs-hybridmount", "flavor": "finasu", "susfs": true, "hybridmount": true},
+    {"name": "SukiSU Nova + KPM + Hybrid Mount VFS (experimental)", "type": "SukiSU-Ultra-with-KPM-hybridmount", "flavor": "sukisu", "kpm_abi": 2, "hybridmount": true},
+    {"name": "SukiSU Nova + SUSFS + KPM + Hybrid Mount VFS (experimental)", "type": "SukiSU-Ultra-with-susfs-KPM-hybridmount", "flavor": "sukisu", "susfs": true, "kpm_abi": 2, "hybridmount": true},
+    {"name": "BakaSU + Hybrid Mount VFS (experimental)", "type": "BakaSU-hybridmount", "flavor": "bakasu", "hybridmount": true},
+    {"name": "BakaSU + SUSFS + Hybrid Mount VFS (experimental)", "type": "BakaSU-with-susfs-hybridmount", "flavor": "bakasu", "susfs": true, "hybridmount": true}
   ]
 }

@@ -173,6 +173,11 @@ if [[ "$ENABLE_NOMOUNT" == 1 ]]; then
   verify_nomount_source_integration
 fi
 
+if [[ "$ENABLE_HYBRID_MOUNT" == 1 ]]; then
+  . "$SCRIPT_DIR/lib/hybrid-mount-setup.sh"
+  install_hybrid_mount
+fi
+
 # Match the ROM kernel's CONFIG_LOCALVERSION_AUTO result without inheriting the
 # intentionally dirty integration worktree. Vendor modules include this release
 # string in vermagic and fail during early boot when the source identity is lost.
@@ -261,6 +266,11 @@ if [[ "$ENABLE_KPM" == 1 ]]; then
   require_config_enabled out/.config CONFIG_KALLSYMS_ALL
 fi
 
+if [[ "$ENABLE_HYBRID_MOUNT" == 1 ]]; then
+  require_config_enabled out/.config CONFIG_HYBRIDMOUNT
+  require_config_enabled out/.config CONFIG_KEYS
+fi
+
 CONFIG_SECONDS=$(($(date +%s) - CONFIG_STARTED_AT))
 
 if [[ "$BUILD_MODE" == "Patch/config validation only" ]]; then
@@ -313,6 +323,7 @@ if [[ "$BUILD_MODE" == "Patch/config validation only" ]]; then
     if [[ "$ENABLE_KPM" == 1 ]]; then
       verify_kpm_binary_presence
     fi
+    if [[ "$ENABLE_HYBRID_MOUNT" == 1 ]]; then verify_hybrid_mount object; fi
     echo "[+] Integration object smoke compile completed."
   fi
 
@@ -350,7 +361,9 @@ if ! (
   exec make -j"$(nproc)" "${MAKE_ARGS[@]}" Image
 ) 2>&1 | measure_kernel_link out/link-start | tee build.log; then
   COMPILE_SECONDS=$(($(date +%s) - COMPILE_STARTED_AT))
-  ccache --show-stats || true
+  if [[ "$ENABLE_HYBRID_MOUNT" == 1 ]]; then verify_hybrid_mount linked; fi
+
+ccache --show-stats || true
   echo "==== BUILD ERROR SUMMARY ===="
   grep -nE ' error:|undefined reference|No rule to make target|fatal error:' build.log | tail -n 50 || true
   echo "==== BUILD FAILED (last 200 lines) ===="

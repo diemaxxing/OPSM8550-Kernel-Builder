@@ -58,7 +58,9 @@ jobs:
       - name: Open one review per distinct set of pins
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
+          repo_url="${GITHUB_SERVER_URL%/}/${GITHUB_REPOSITORY}.git"
           git apply --include=scripts/config/pins.json proposal/updates.patch
           git diff --quiet -- scripts/config/pins.json && exit 0
           digest="$(sha256sum scripts/config/pins.json | cut -c1-16)"
@@ -68,7 +70,7 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m "Review shared SUSFS snapshots" -- scripts/config/pins.json
-          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin "HEAD:refs/heads/$branch"
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push "$repo_url" "HEAD:refs/heads/$branch"
           gh pr create --draft --head "$branch" --base "$GITHUB_REF_NAME" \
             --title 'Review shared SUSFS snapshots' --body-file proposal/review.md
 

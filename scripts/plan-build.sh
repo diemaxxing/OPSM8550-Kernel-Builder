@@ -53,6 +53,13 @@ while IFS= read -r branch; do
   kernel_branch="$(jq -er .KERNEL_BRANCH <<< "$lock")"
   while IFS= read -r root; do
     resolve_root_solution "$root"
+    HYBRID_MOUNT_COMMIT=""
+    if [[ "$ENABLE_HYBRID_MOUNT" == 1 ]]; then
+      if [[ ! -v revisions[hybridmount] ]]; then
+        revisions[hybridmount]="$(git_resolve_branch_commit https://github.com/Hybrid-Mount/meta-hybrid_mount.git dev)"
+      fi
+      HYBRID_MOUNT_COMMIT="${revisions[hybridmount]}"
+    fi
     root_source "$KSU_TYPE"
     nomount_source "$KSU_TYPE"
     resolve_integration_pins "$soc" "$kernel_branch"
@@ -68,11 +75,11 @@ while IFS= read -r branch; do
       fi
       revisions[$KSU_TYPE]="$KSU_COMMIT"
     fi
-    jq -cn --arg nomount "$NOMOUNT_COMMIT" --arg commit "${revisions[$KSU_TYPE]}" --arg branch "$branch" --arg root "$root" --argjson lock "$lock" \
+    jq -cn --arg hm "$HYBRID_MOUNT_COMMIT" --arg nomount "$NOMOUNT_COMMIT" --arg commit "${revisions[$KSU_TYPE]}" --arg branch "$branch" --arg root "$root" --argjson lock "$lock" \
       --argjson performance "$performance" --arg susfs "$SUSFS_COMMIT" --arg zero "$ZEROMOUNT_COMMIT" \
       --arg ak "$ANYKERNEL_PIN_COMMIT" --arg kpm "$ENABLE_KPM" \
       --arg variant "$KSU_TYPE${android:+-$android}" --arg type "$KSU_TYPE" \
-      '{kernel_branch:$branch,performance:$performance,root_solution:$root,variant:$variant,ksu_type:$type,ksu_commit:$commit,nomount_commit:$nomount,lock:$lock,
+      '{kernel_branch:$branch,performance:$performance,root_solution:$root,variant:$variant,ksu_type:$type,ksu_commit:$commit,nomount_commit:$nomount,hybrid_mount_commit:$hm,lock:$lock,
         integrations:{susfs_commit:$susfs,zeromount_patch_commit:$zero,anykernel_commit:$ak,kpm_enabled:($kpm=="1")}}' >> "$tmp/jobs"
   done <<< "$roots"
 done <<< "$branches"

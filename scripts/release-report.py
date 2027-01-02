@@ -10,7 +10,7 @@ import tempfile
 
 FIELDS = {
     "kernel_commit": "Kernel", "modules_commit": "Modules", "kernelsu_commit": "Root",
-    "susfs_commit": "SUSFS", "nomount_commit": "NoMount", "zeromount_patch_commit": "ZeroMount",
+    "hybrid_mount_commit": "Hybrid Mount", "susfs_commit": "SUSFS", "nomount_commit": "NoMount", "zeromount_patch_commit": "ZeroMount",
     "anykernel_commit": "AnyKernel3", "manager_reference_release": "Manager",
     "kpm_patch_version": "KPM", "clang": "Clang", "builder_commit": "Builder",
 }

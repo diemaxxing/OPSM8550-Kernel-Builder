@@ -77,7 +77,7 @@ done < <(jq -r '
   def flag: if . then 1 else 0 end;
   .root_solutions[] |
   [.name, (.alias // ""), .type, .flavor, (.susfs|flag), (.nomount|flag),
-   (.zeromount|flag), (.kpm_abi|flag), (.kpm_abi // "")] | join("\u001f")
+   (.zeromount|flag), (.kpm_abi|flag), (.kpm_abi // ""), (.hybridmount|flag)] | join("\u001f")
 ' "$PROFILES_JSON")
 
 parse_ksu_capabilities() {
@@ -87,7 +87,7 @@ parse_ksu_capabilities() {
     return 1
   fi
   IFS=$'\x1f' read -r ROOT_FLAVOR ENABLE_SUSFS ENABLE_NOMOUNT ENABLE_ZEROMOUNT \
-    ENABLE_KPM KPM_ABI_VERSION <<< "${ROOT_CAPABILITIES[$ksu_type]}"
+    ENABLE_KPM KPM_ABI_VERSION ENABLE_HYBRID_MOUNT <<< "${ROOT_CAPABILITIES[$ksu_type]}"
 }
 
 resolve_root_solution() {
@@ -110,6 +110,20 @@ expand_root_selection() {
   fi
 
   case "$addons" in
+    "Hybrid Mount VFS"|"SUSFS + Hybrid Mount VFS"|"KPM + Hybrid Mount VFS"|"SUSFS + KPM + Hybrid Mount VFS")
+      local base=None roots
+      if [[ "$solution" == "No root changes" ]]; then return 1; fi
+      if [[ "$addons" == *KPM* && "$solution" != "SukiSU + KPM (experimental)" ]]; then
+        echo '::error::Explicit KPM combinations require SukiSU + KPM.' >&2; return 1
+      fi
+      [[ "$addons" != SUSFS* ]] || base=SUSFS
+      roots="$(expand_root_selection "$solution" "$base")" || return 1
+      jq -ce --argjson roots "$roots" --slurpfile profiles "$PROFILES_JSON" '
+        $roots | map(. as $name | ($profiles[0].root_solutions[] | select(.name == $name)) as $r |
+          ($profiles[0].root_solutions[] | select(.type == ($r.type + "-hybridmount")) | .name)) |
+        if length == ($roots|length) then . else error("Unsupported Hybrid Mount combination") end' <<< null
+      return
+      ;;
     "None"|"SUSFS"|"SUSFS + NoMount (experimental)"|"SUSFS + ZeroMount (experimental)"|"NoMount only (FinaSU experimental)") ;;
     *)
       echo "::error::Unsupported root add-on: $addons" >&2

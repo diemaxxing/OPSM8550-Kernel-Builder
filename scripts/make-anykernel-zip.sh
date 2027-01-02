@@ -241,6 +241,7 @@ jq -n \
   --arg susfs_version "$SUSFS_VERSION" \
   --arg nomount_ref "$NOMOUNT_REF" \
   --arg nomount_repo "$NOMOUNT_REPO" \
+  --arg hybrid_mount_commit "${HYBRID_MOUNT_COMMIT:-}" \
   --arg nomount_commit "$NOMOUNT_COMMIT" \
   --arg nomount_version "$NOMOUNT_VERSION" \
   --arg zeromount_repo "$ZEROMOUNT_REPO" \
@@ -295,6 +296,7 @@ jq -n \
     susfs_version: $susfs_version,
     nomount_ref: $nomount_ref,
     nomount_repository: $nomount_repo,
+    hybrid_mount_commit: $hybrid_mount_commit,
     nomount_commit: $nomount_commit,
     nomount_version: $nomount_version,
     zeromount_patch_repository: $zeromount_repo,

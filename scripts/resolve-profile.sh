@@ -269,6 +269,14 @@ elif [[ -n "$NOMOUNT_REF" && -z "$NOMOUNT_COMMIT" ]]; then
   NOMOUNT_COMMIT="$(git_resolve_branch_commit "$NOMOUNT_REPO" "$NOMOUNT_REF")"
 fi
 
+HYBRID_MOUNT_COMMIT=""
+if [[ "$ENABLE_HYBRID_MOUNT" == 1 ]]; then
+  HYBRID_MOUNT_COMMIT="${PLANNED_HYBRID_MOUNT_COMMIT-$(git_resolve_branch_commit https://github.com/Hybrid-Mount/meta-hybrid_mount.git dev)}"
+  [[ "$HYBRID_MOUNT_COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo '::error::Invalid Hybrid Mount revision'; exit 1; }
+else
+  [[ -z "${PLANNED_HYBRID_MOUNT_COMMIT:-}" ]] || exit 1
+fi
+
 # Kernel-SU/AnyKernel3 disappeared on 2026-09-15 and made every matrix entry
 # fail during profile resolution. Use the canonical upstream and pin the tested
 # revision so packaging does not change underneath otherwise identical builds.
@@ -339,6 +347,8 @@ esac
   echo "KSU_TYPE=$KSU_TYPE"
   echo "ROOT_FLAVOR=$ROOT_FLAVOR"
   echo "ENABLE_SUSFS=$ENABLE_SUSFS"
+  echo "ENABLE_HYBRID_MOUNT=$ENABLE_HYBRID_MOUNT"
+  echo "HYBRID_MOUNT_COMMIT=$HYBRID_MOUNT_COMMIT"
   echo "ENABLE_NOMOUNT=$ENABLE_NOMOUNT"
   echo "ENABLE_ZEROMOUNT=$ENABLE_ZEROMOUNT"
   echo "ENABLE_KPM=$ENABLE_KPM"

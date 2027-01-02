@@ -30,11 +30,12 @@ grep -Fq 'SukiSU KPM symbol resolver is not linked into kernelsu.o.' "${SCRIPT_D
       continue
     fi
     assert_eq 1 "$(printf '%s\n' "${SMOKE_TARGETS[@]}" | grep -Fxc drivers/kernelsu/)" "$choice driver count"
-    for flag in SUSFS NOMOUNT ZEROMOUNT; do
+    for flag in SUSFS NOMOUNT ZEROMOUNT HYBRID_MOUNT; do
       case "$flag" in
         SUSFS) target=fs/susfs.o ;;
         NOMOUNT) target=fs/nomount/nomount.o ;;
         ZEROMOUNT) target=fs/zeromount.o ;;
+        HYBRID_MOUNT) target=fs/hybridmount/hybridmount.o ;;
       esac
       enabled="ENABLE_$flag"
       assert_eq "${!enabled}" "$(printf '%s\n' "${SMOKE_TARGETS[@]}" | grep -Fxc "$target" || true)" "$choice $target"

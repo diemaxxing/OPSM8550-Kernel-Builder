@@ -103,6 +103,8 @@ def verify():
                         kernel_commit=pair[0], modules_commit=pair[1], clang=lock["CLANG_VERSION"],
                         root_solution=job["ksu_type"], kernelsu_commit=job["ksu_commit"],
                         nomount_commit=job["nomount_commit"], builder_commit=os.environ["GITHUB_SHA"])
+        if job.get("hybrid_mount_commit") or "hybrid_mount_commit" in info:
+            expected["hybrid_mount_commit"] = job.get("hybrid_mount_commit", "")
         for key in ("susfs_commit", "zeromount_patch_commit", "anykernel_commit", "kpm_enabled"):
             expected[key] = job["integrations"][key]
         for key, value in expected.items():
